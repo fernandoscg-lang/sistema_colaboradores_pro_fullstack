@@ -127,3 +127,4 @@ class NotificacoesRH:
                 (usuario_id, evento_chave),
             )
         return jsonify({'ok': True})
+
