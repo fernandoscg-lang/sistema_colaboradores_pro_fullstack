@@ -2,9 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from datetime import date, timedelta
 
 import main as legacy
 from web_app import create_app
+
 
 
 class WebApplicationTests(unittest.TestCase):
@@ -295,7 +297,71 @@ class WebApplicationTests(unittest.TestCase):
             self.client.get('/api/modules/users').status_code,
             200,
         )
+        
+    def test_notifications_can_be_listed_and_marked_as_read(self):
+        self.create_admin()
 
+        hoje = date.today()
+        inicio_ferias = (hoje + timedelta(days=2)).isoformat()
+        fim_ferias = (hoje + timedelta(days=7)).isoformat()
+        data_treinamento = (hoje + timedelta(days=3)).isoformat()
+
+        with legacy.connect_db() as conn:
+            funcionario_id = conn.execute(
+                'SELECT id FROM funcionarios LIMIT 1'
+            ).fetchone()['id']
+
+            ferias = conn.execute(
+                '''
+                INSERT INTO ferias (funcionario_id, inicio, fim, status)
+                VALUES (?, ?, ?, ?)
+                ''',
+                (funcionario_id, inicio_ferias, fim_ferias, 'Pendente'),
+            )
+            chave_ferias = f'ferias:{ferias.lastrowid}'
+
+            treinamento = conn.execute(
+                '''
+                INSERT INTO treinamentos
+                (titulo, categoria, carga_horaria, modalidade, data)
+                VALUES (?, ?, ?, ?, ?)
+                ''',
+                (
+                    'Treinamento de Teste de Notificações',
+                    'Teste',
+                    4,
+                    'Online',
+                    data_treinamento,
+                ),
+            )
+            chave_treinamento = f'treinamento:{treinamento.lastrowid}'
+
+        resposta = self.client.get('/api/notificacoes')
+
+        self.assertEqual(resposta.status_code, 200)
+
+        dados = resposta.get_json()
+        chaves = {item['event_key'] for item in dados['items']}
+
+        self.assertIn(chave_ferias, chaves)
+        self.assertIn(chave_treinamento, chaves)
+        self.assertEqual(dados['unread_count'], 2)
+
+        resposta = self.client.post(
+            '/api/notificacoes/lida',
+            json={'event_key': chave_ferias},
+            headers=self.headers(),
+        )
+
+        self.assertEqual(resposta.status_code, 200)
+
+        dados = self.client.get('/api/notificacoes').get_json()
+        chaves_restantes = {item['event_key'] for item in dados['items']}
+
+        self.assertNotIn(chave_ferias, chaves_restantes)
+        self.assertIn(chave_treinamento, chaves_restantes)
+        self.assertEqual(dados['unread_count'], 1)
 
 if __name__ == '__main__':
     unittest.main()
+    
