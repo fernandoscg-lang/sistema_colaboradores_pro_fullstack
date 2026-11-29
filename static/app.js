@@ -140,8 +140,11 @@ function renderNavigation(modules) {
   }
 }
 
-async function openModule(key) {
+let pendingVacationsOnly = false;
+
+async function openModule(key, { pendingOnly = false } = {}) {
   currentModule = key;
+  pendingVacationsOnly = key === 'vacations' && pendingOnly;
   editingId = null;
   document.querySelectorAll('.nav-item').forEach((item) => {
     item.classList.toggle('active', item.dataset.module === key);
@@ -171,13 +174,17 @@ async function renderDashboard() {
       ['Total colaboradores', data.kpis.employees],
       ['Média salarial', formatCurrency(data.kpis.average_salary)],
       ['Total de departamentos', data.kpis.departments],
-      ['Férias pendentes', data.kpis.pending_vacations],
+      ['Férias pendentes', data.kpis.pending_vacations, () => openModule('vacations', { pendingOnly: true })],
     ];
     const grid = document.createElement('div');
     grid.className = 'kpi-grid';
-    cards.forEach(([label, value]) => {
-      const card = document.createElement('article');
+    cards.forEach(([label, value, action]) => {
+      const card = document.createElement(action ? 'button' : 'article');
       card.className = 'kpi-card';
+      if (action) {
+        card.type = 'button';
+        card.addEventListener('click', action);
+      }
       const caption = document.createElement('span');
       caption.textContent = label;
       const metric = document.createElement('strong');
@@ -234,6 +241,7 @@ function renderModule(data) {
     trainings: 'treinamentos',
   };
   const printName = printNames[data.key] || data.title.toLowerCase();
+  let reportRows = data.rows;
   if (data.key === 'dependents') {
     const employeeSelect = document.createElement('select');
     employeeSelect.className = 'print-employee-select';
@@ -259,7 +267,7 @@ function renderModule(data) {
   dependentSelect?.addEventListener('change', () => {
     print.disabled = !dependentSelect.value;
   });
-  print.addEventListener('click', () => printModuleReport(data, panel, false));
+  print.addEventListener('click', () => printModuleReport({ ...data, rows: reportRows }, panel, false));
   tools.append(print);
   if (data.key === 'dependents') {
     const printCompleteReport = makeButton('Imprimir relatório completo', 'button quiet');
@@ -278,7 +286,54 @@ function renderModule(data) {
     tools.append(printSelected);
   }
   heading.append(tools);
-  panel.append(heading, createTable(data));
+  panel.append(heading);
+  const createFilteredTable = () => {
+    const isFiltered = data.key === 'vacations' && pendingVacationsOnly;
+    reportRows = isFiltered ? data.rows.filter((row) => row.status === 'Pendente') : data.rows;
+    return createTable(data, reportRows, isFiltered ? 'Nenhuma solicitação de férias pendente.' : undefined);
+  };
+  let table = createFilteredTable();
+  if (data.key === 'vacations') {
+    const label = document.createElement('label');
+    label.className = 'list-filter';
+    label.textContent = 'Status das férias';
+    const filter = document.createElement('select');
+    for (const [value, caption] of [['all', 'Todas'], ['pending', 'Pendentes']]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = caption;
+      filter.append(option);
+    }
+    filter.value = pendingVacationsOnly ? 'pending' : 'all';
+    filter.addEventListener('change', () => {
+      pendingVacationsOnly = filter.value === 'pending';
+      const results = createFilteredTable();
+      table.replaceWith(results);
+      table = results;
+    });
+    label.append(filter);
+    panel.append(label);
+  }
+  if (data.key === 'employees') {
+    const label = document.createElement('label');
+    label.className = 'list-filter';
+    label.textContent = 'Buscar por nome';
+    const search = document.createElement('input');
+    search.type = 'search';
+    label.append(search);
+    panel.append(label);
+
+    search.addEventListener('input', () => {
+      const query = normalizeEmployeeName(search.value).trim();
+      const rows = query
+        ? data.rows.filter((row) => normalizeEmployeeName(row.nome).includes(query))
+        : data.rows;
+      const results = createTable(data, rows, query ? 'Nenhum colaborador encontrado.' : undefined);
+      table.replaceWith(results);
+      table = results;
+    });
+  }
+  panel.append(table);
   layout.append(panel);
   modulePanel.append(layout);
   if (data.key === 'trainings') panel.append(createTrainingEnrollment(data));
@@ -378,13 +433,17 @@ async function saveRecord(event) {
     });
     showToast(editing ? 'Registro atualizado.' : 'Registro cadastrado.');
     editingId = null;
-    await openModule(currentModule);
+    await openModule(currentModule, { pendingOnly: pendingVacationsOnly });
   } catch (error) {
     showToast(error.message, true);
   }
 }
 
-function createTable(data) {
+function normalizeEmployeeName(value) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+}
+
+function createTable(data, rows = data.rows, emptyMessage = 'Nenhum registro encontrado.') {
   const wrap = document.createElement('div');
   wrap.className = 'table-wrap';
   const table = document.createElement('table');
@@ -408,16 +467,16 @@ function createTable(data) {
   }
   head.append(headRow);
   const body = document.createElement('tbody');
-  if (!data.rows.length) {
+  if (!rows.length) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
     td.className = 'empty-cell';
     td.colSpan = data.columns.length + Number(data.fields.length > 0) + Number(supportsSelection);
-    td.textContent = 'Nenhum registro encontrado.';
+    td.textContent = emptyMessage;
     tr.append(td);
     body.append(tr);
   } else {
-    data.rows.forEach((row) => {
+    rows.forEach((row) => {
       const tr = document.createElement('tr');
       if (row.id !== undefined) tr.dataset.recordId = row.id;
       if (supportsSelection) {
@@ -455,7 +514,7 @@ function createRowActions(row, data) {
       try {
         await api(`/api/vacations/${row.id}/complete`, { method: 'POST', body: '{}' });
         showToast('Férias marcadas como cumpridas.');
-        await openModule(data.key);
+        await openModule(data.key, { pendingOnly: pendingVacationsOnly });
       } catch (error) {
         showToast(error.message, true);
       }
@@ -491,7 +550,7 @@ async function deleteRecord(row, data) {
   try {
     await api(`/api/modules/${data.key}/${row.id}`, { method: 'DELETE' });
     showToast('Registro excluído.');
-    await openModule(data.key);
+    await openModule(data.key, { pendingOnly: pendingVacationsOnly });
   } catch (error) {
     showToast(error.message, true);
   }
