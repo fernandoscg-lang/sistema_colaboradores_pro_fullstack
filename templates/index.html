@@ -43,7 +43,20 @@
     <main class="main-content">
       <header class="topbar">
         <div><p class="eyebrow">MÓDULO DE GESTÃO DE PESSOAS</p><h1 id="page-title">Visão geral</h1></div>
-        <button id="theme-toggle" class="button quiet" type="button">Alternar tema</button>
+        <div class="topbar-actions">
+          <div class="notification-menu">
+            <button id="notifications-toggle" class="button quiet notification-toggle" type="button"
+              aria-expanded="false" aria-controls="notifications-panel">
+              <span aria-hidden="true">♧</span> Notificações
+              <span id="notifications-count" class="notification-count" hidden>0</span>
+            </button>
+            <section id="notifications-panel" class="notifications-panel panel" aria-label="Notificações de RH" hidden>
+              <div class="notification-heading"><strong>Notificações de RH</strong></div>
+              <div id="notifications-list" class="notifications-list"></div>
+            </section>
+          </div>
+          <button id="theme-toggle" class="button quiet" type="button">Alternar tema</button>
+        </div>
       </header>
       <section id="dashboard" class="dashboard" hidden></section>
       <section id="module-panel" class="module-panel" hidden></section>

@@ -479,6 +479,11 @@ def init_db():
             )
             '''
         )
+        training_columns = {
+            row['name'] for row in conn.execute('PRAGMA table_info(treinamentos)')
+        }
+        if 'data' not in training_columns:
+            conn.execute('ALTER TABLE treinamentos ADD COLUMN data TEXT')
         conn.execute(
             '''
             CREATE TABLE IF NOT EXISTS treinamento_inscricoes (

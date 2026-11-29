@@ -5,10 +5,12 @@ build/
 dist/
 
 .venv/
+.venv-build/
 venv/
 env/
 .env
 .env.*
 !.env.example
+.runtime-data/
 
 *.log

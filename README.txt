@@ -1,8 +1,7 @@
 # Sistema de Gestão Corporativo
 
 Aplicação web local para gestão de pessoas, executada em Python/Flask e acessada
-no navegador. O aplicativo mantém o nome, o banco SQLite, as tabelas, as contas
-e as configurações já usadas pela versão desktop.
+no navegador.
 
 ## Executar
 

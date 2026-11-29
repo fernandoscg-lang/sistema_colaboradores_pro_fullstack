@@ -5,15 +5,19 @@ const navigation = document.querySelector('#navigation');
 const dashboard = document.querySelector('#dashboard');
 const modulePanel = document.querySelector('#module-panel');
 const toast = document.querySelector('#toast');
+const notificationsToggle = document.querySelector('#notifications-toggle');
+const notificationsCount = document.querySelector('#notifications-count');
+const notificationsPanel = document.querySelector('#notifications-panel');
+const notificationsList = document.querySelector('#notifications-list');
 
 const icons = {
   dashboard: '⌂', employees: '♙', departments: '▦', positions: '▤',
   dependents: '♡', payslips: '＄', attendance: '◷', vacations: '▣',
-  trainings: '▱', users: '♧', settings: '⚙',
+  trainings: '▱', agenda: '▦', users: '♧', settings: '⚙',
 };
 const pageTitles = {
   dashboard: 'Visão geral', departments: 'Departamentos',
-  positions: 'Cargos', settings: 'Configurações',
+  positions: 'Cargos', settings: 'Configurações', agenda: 'Agenda de RH',
 };
 let csrfToken = '';
 let currentUser = null;
@@ -21,6 +25,7 @@ let currentModule = 'dashboard';
 let moduleState = null;
 let editingId = null;
 let toastTimer;
+let agendaDate = new Date();
 
 function showToast(message, isError = false) {
   toast.textContent = message;
@@ -112,6 +117,7 @@ async function openApplication() {
   const data = await api('/api/dashboard');
   document.documentElement.dataset.theme = data.settings.theme;
   renderNavigation(data.modules);
+  await loadNotifications();
   await openModule('dashboard');
 }
 
@@ -147,6 +153,7 @@ async function openModule(key) {
     || key;
   if (key === 'dashboard') return renderDashboard();
   if (key === 'settings') return renderSettings();
+  if (key === 'agenda') return renderAgenda();
   modulePanel.replaceChildren();
   try {
     moduleState = await api(`/api/modules/${key}`);
@@ -346,7 +353,7 @@ function createField(field, data) {
     }
   }
   input.name = field.key;
-  input.required = true;
+  input.required = field.type !== 'optional_date';
   label.append(input);
   return label;
 }
@@ -747,6 +754,7 @@ function formatCell(key, value) {
   if (['salario', 'salario_atual', 'salario_bruto', 'descontos', 'salario_liquido', 'media_salarial'].includes(key)) {
     return formatCurrency(value);
   }
+  if (['data', 'inicio', 'fim'].includes(key)) return formatDate(value);
   return String(value);
 }
 
@@ -993,6 +1001,202 @@ function vacationDuration(start, end) {
   if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime())) return '—';
   const days = Math.floor((endDate - startDate) / 86_400_000) + 1;
   return `${days} ${days === 1 ? 'dia' : 'dias'}`;
+}
+
+notificationsToggle.addEventListener('click', async () => {
+  const shouldOpen = notificationsPanel.hidden;
+  notificationsPanel.hidden = !shouldOpen;
+  notificationsToggle.setAttribute('aria-expanded', String(shouldOpen));
+  if (shouldOpen) await loadNotifications(true);
+});
+
+document.addEventListener('click', (event) => {
+  if (!event.target.closest('.notification-menu')) {
+    notificationsPanel.hidden = true;
+    notificationsToggle.setAttribute('aria-expanded', 'false');
+  }
+});
+
+async function loadNotifications(showError = false) {
+  if (!currentUser) return;
+  try {
+    const data = await api('/api/notificacoes');
+    const items = data.items || [];
+    notificationsCount.textContent = String(data.unread_count || 0);
+    notificationsCount.hidden = !data.unread_count;
+    notificationsList.replaceChildren();
+    if (!items.length) {
+      const empty = document.createElement('p');
+      empty.className = 'notification-empty';
+      empty.textContent = 'Nenhuma notificação nova nos próximos sete dias.';
+      notificationsList.append(empty);
+      return;
+    }
+    items.forEach((item) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'notification-item';
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const message = document.createElement('span');
+      message.textContent = item.message;
+      const date = document.createElement('time');
+      date.dateTime = item.date;
+      date.textContent = formatDate(item.date);
+      button.append(title, message, date);
+      button.addEventListener('click', () => openNotification(item));
+      notificationsList.append(button);
+    });
+  } catch (error) {
+    if (showError) showToast(error.message, true);
+  }
+}
+
+async function openNotification(item) {
+  try {
+    await api('/api/notificacoes/lida', {
+      method: 'POST',
+      body: JSON.stringify({ event_key: item.event_key }),
+    });
+    notificationsPanel.hidden = true;
+    notificationsToggle.setAttribute('aria-expanded', 'false');
+    agendaDate = new Date(`${item.date}T12:00:00`);
+    await loadNotifications();
+    await openModule('agenda');
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
+function localDateKey(value) {
+  const year = value.getFullYear();
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+async function renderAgenda() {
+  modulePanel.replaceChildren();
+  modulePanel.classList.remove('printing');
+  const panel = document.createElement('section');
+  panel.className = 'panel agenda-panel';
+
+  const toolbar = document.createElement('div');
+  toolbar.className = 'agenda-toolbar';
+  const monthTitle = document.createElement('h2');
+  monthTitle.className = 'agenda-month-title';
+  const controls = document.createElement('div');
+  controls.className = 'agenda-month-controls';
+  const previous = makeButton('‹', 'button');
+  previous.setAttribute('aria-label', 'Mês anterior');
+  previous.addEventListener('click', () => {
+    agendaDate = new Date(agendaDate.getFullYear(), agendaDate.getMonth() - 1, 1);
+    loadAgendaMonth(monthTitle, calendarGrid, emptyMessage);
+  });
+  const today = makeButton('Hoje', 'button quiet');
+  today.addEventListener('click', () => {
+    agendaDate = new Date();
+    loadAgendaMonth(monthTitle, calendarGrid, emptyMessage);
+  });
+  const next = makeButton('›', 'button');
+  next.setAttribute('aria-label', 'Próximo mês');
+  next.addEventListener('click', () => {
+    agendaDate = new Date(agendaDate.getFullYear(), agendaDate.getMonth() + 1, 1);
+    loadAgendaMonth(monthTitle, calendarGrid, emptyMessage);
+  });
+  controls.append(previous, today, next);
+  toolbar.append(monthTitle, controls);
+
+  const calendarWrap = document.createElement('div');
+  calendarWrap.className = 'agenda-calendar-wrap';
+  const calendarGrid = document.createElement('div');
+  calendarGrid.className = 'agenda-calendar-grid';
+  calendarGrid.setAttribute('aria-label', 'Calendário mensal de eventos de RH');
+  calendarWrap.append(calendarGrid);
+
+  const emptyMessage = document.createElement('p');
+  emptyMessage.className = 'muted agenda-empty';
+  emptyMessage.hidden = true;
+  emptyMessage.textContent = 'Não há férias ou treinamentos agendados neste mês.';
+
+  const legend = document.createElement('div');
+  legend.className = 'agenda-legend';
+  const vacationLegend = document.createElement('span');
+  const vacationDot = document.createElement('i');
+  vacationLegend.append(vacationDot, document.createTextNode('Férias'));
+  const trainingLegend = document.createElement('span');
+  const trainingDot = document.createElement('i');
+  trainingDot.className = 'training-dot';
+  trainingLegend.append(trainingDot, document.createTextNode('Treinamento'));
+  legend.append(vacationLegend, trainingLegend);
+  panel.append(toolbar, calendarWrap, emptyMessage, legend);
+  modulePanel.append(panel);
+  await loadAgendaMonth(monthTitle, calendarGrid, emptyMessage);
+}
+
+async function loadAgendaMonth(monthTitle, calendarGrid, emptyMessage) {
+  const year = agendaDate.getFullYear();
+  const monthIndex = agendaDate.getMonth();
+  const monthKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+  monthTitle.textContent = new Intl.DateTimeFormat('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  }).format(agendaDate);
+  calendarGrid.replaceChildren();
+  emptyMessage.hidden = true;
+  try {
+    const data = await api(`/api/agenda?mes=${monthKey}`);
+    const events = data.events || [];
+    const weekdays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+    weekdays.forEach((weekday) => {
+      const label = document.createElement('div');
+      label.className = 'agenda-weekday';
+      label.textContent = weekday;
+      calendarGrid.append(label);
+    });
+
+    const firstWeekday = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+    const todayKey = localDateKey(new Date());
+    for (let cell = 0; cell < totalCells; cell += 1) {
+      const dayNumber = cell - firstWeekday + 1;
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        const blank = document.createElement('div');
+        blank.className = 'agenda-day outside';
+        blank.setAttribute('aria-hidden', 'true');
+        calendarGrid.append(blank);
+        continue;
+      }
+
+      const currentDate = new Date(year, monthIndex, dayNumber);
+      const dateKey = localDateKey(currentDate);
+      const dayCell = document.createElement('div');
+      dayCell.className = `agenda-day${dateKey === todayKey ? ' today' : ''}`;
+      const dayLabel = document.createElement('span');
+      dayLabel.className = 'agenda-day-number';
+      dayLabel.textContent = String(dayNumber);
+      dayCell.setAttribute('aria-label', formatDate(dateKey));
+      const dayEvents = document.createElement('div');
+      dayEvents.className = 'agenda-day-events';
+      events.filter((item) => item.start <= dateKey && item.end >= dateKey).forEach((item) => {
+        const eventButton = document.createElement('button');
+        eventButton.type = 'button';
+        eventButton.className = `agenda-event ${item.type}`;
+        eventButton.textContent = item.title;
+        eventButton.title = `${item.title} · ${item.status}`;
+        eventButton.addEventListener('click', () => {
+          openModule(item.type === 'ferias' ? 'vacations' : 'trainings');
+        });
+        dayEvents.append(eventButton);
+      });
+      dayCell.append(dayLabel, dayEvents);
+      calendarGrid.append(dayCell);
+    }
+    emptyMessage.hidden = events.length > 0;
+  } catch (error) {
+    showToast(error.message, true);
+  }
 }
 
 initialize();

@@ -25,6 +25,22 @@ definir outra porta local com a variável de ambiente `PORT`.
 - Contas com perfis de administrador e usuário.
 - Painel com indicadores, impressão de relatórios e seleção de registros para impressão.
 - Tema claro/escuro e configuração administrativa do diretório do banco.
+- Agenda mensal de RH com férias e treinamentos agendados.
+- Notificações internas sobre férias pendentes e treinamentos nos próximos sete dias.
+
+## Funcionalidades adicionadas pelo proprietário do projeto
+
+As novas funcionalidades foram isoladas em classes próprias para facilitar sua
+identificação e evolução:
+
+- `agenda_rh.py` — classe `AgendaRH`, responsável pela API e consulta dos eventos
+  de férias e treinamentos exibidos no calendário.
+- `notificacoes_rh.py` — classe `NotificacoesRH`, responsável por listar os
+  alertas internos e registrar quais notificações cada usuário já leu.
+
+A data do treinamento é opcional para manter compatibilidade com cadastros
+anteriores. Notificações aparecem dentro do sistema; esta implementação não
+envia e-mail nem notificações push.
 
 As configurações continuam em `settings.json` no diretório de dados `NexusRHPro`
 do usuário. O banco permanece em `nexus_rh_pro.db`; mudar o diretório nas

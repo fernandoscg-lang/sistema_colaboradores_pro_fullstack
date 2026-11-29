@@ -11,6 +11,8 @@ from flask import Flask, abort, jsonify, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
 import main as legacy
+from agenda_rh import AgendaRH
+from notificacoes_rh import NotificacoesRH
 
 
 APP_NAME = 'Sistema de Gestão Corporativo'
@@ -100,10 +102,11 @@ MODULES = {
             ('categoria', 'Categoria', 'text'),
             ('carga_horaria', 'Carga horária (horas)', 'positive_integer'),
             ('modalidade', 'Modalidade', 'modality'),
+            ('data', 'Data do treinamento (opcional)', 'optional_date'),
         ),
-        'columns': ('titulo', 'categoria', 'carga_horaria', 'modalidade', 'inscritos'),
+        'columns': ('titulo', 'categoria', 'data', 'carga_horaria', 'modalidade', 'inscritos'),
         'select': (
-            'SELECT t.id, t.titulo, t.categoria, t.carga_horaria, t.modalidade, '
+            'SELECT t.id, t.titulo, t.categoria, t.data, t.carga_horaria, t.modalidade, '
             'COUNT(ti.id) AS inscritos FROM treinamentos t '
             'LEFT JOIN treinamento_inscricoes ti ON ti.treinamento_id = t.id '
             'GROUP BY t.id ORDER BY t.titulo'
@@ -263,7 +266,7 @@ def create_app(test_config=None):
                 'default_database_directory': str(legacy.DB_DIR),
             },
             'user': session['user'],
-            'modules': [
+            'modules': [{'key': 'agenda', 'title': 'Agenda de RH'}] + [
                 {'key': key, 'title': value['title']}
                 for key, value in MODULES.items()
             ] + [
@@ -637,6 +640,12 @@ def create_app(test_config=None):
             return jsonify({'error': 'Erro interno ao processar a solicitação.'}), 500
         return 'Erro interno.', 500
 
+    AgendaRH(legacy.connect_db).register_routes(app, authenticated)
+    NotificacoesRH(
+        legacy.connect_db,
+        current_user_id=lambda: (session.get('user') or {}).get('id'),
+    ).register_routes(app, authenticated)
+
     return app
 
 
@@ -703,15 +712,18 @@ def _validate_payload(module, payload):
     data = {}
     for key, label, kind in MODULES[module]['fields']:
         value = payload.get(key)
-        if kind in ('text', 'relationship', 'modality', 'date', 'month', 'time'):
+        if kind in ('text', 'relationship', 'modality', 'date', 'optional_date', 'month', 'time'):
             value = str(value or '').strip()
             if not value:
+                if kind == 'optional_date':
+                    data[key] = None
+                    continue
                 return None, f'Preencha o campo {label.lower()}.'
             if kind == 'relationship' and value not in RELATIONSHIPS:
                 return None, 'Selecione um parentesco válido.'
             if kind == 'modality' and value not in MODALITIES:
                 return None, 'Selecione uma modalidade válida.'
-            if kind == 'date':
+            if kind in ('date', 'optional_date'):
                 try:
                     from datetime import date
                     date.fromisoformat(value)

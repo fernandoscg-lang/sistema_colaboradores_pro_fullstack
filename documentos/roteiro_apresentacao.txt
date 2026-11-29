@@ -1,0 +1,332 @@
+ROTEIRO PARA APRESENTAÇÃO EM VÍDEO
+Sistema de Gestão Corporativo
+
+
+1. ABERTURA
+
+"Olá! Neste vídeo vou apresentar o Sistema de Gestão Corporativo, um projeto desenvolvido para centralizar tarefas administrativas relacionadas às pessoas de uma empresa."
+
+"O sistema permite cadastrar colaboradores, organizar dependentes, calcular contracheques, registrar ponto, controlar férias e administrar treinamentos. Os dados ficam armazenados localmente em um banco SQLite."
+
+
+2. APRESENTAÇÃO DO OBJETIVO
+
+Explique que o projeto foi criado para oferecer uma ferramenta simples de gestão de pessoas em ambiente local. Ele pode ser utilizado por administradores de RH e usuários com perfil operacional.
+
+Destaque os problemas que o sistema ajuda a reduzir:
+- informações dispersas em planilhas ou cadastros separados;
+- dificuldade para consultar vínculos entre colaborador e departamento;
+- necessidade de calcular o salário líquido manualmente;
+- controle manual de férias e treinamentos;
+- falta de um histórico organizado de registros de RH.
+
+
+3. TECNOLOGIAS UTILIZADAS
+
+Use esta sequência ao mostrar o VS Code ou os arquivos do projeto:
+
+- Python como linguagem principal;
+- Flask como servidor web e API;
+- SQLite como banco de dados local;
+- HTML, CSS e JavaScript para a interface;
+- PBKDF2 com SHA-256 e 310 mil iterações para proteger as senhas;
+- PyInstaller para gerar o executável Windows;
+- unittest para testes automatizados.
+
+Arquivos principais:
+- main.py: configuração, inicialização do banco e segurança das informações;
+- web_app.py: servidor Flask, API e regras de acesso;
+- templates/index.html: estrutura da página;
+- static/app.js: navegação, formulários, tabelas e impressão;
+- static/styles.css: aparência clara e escura e layout responsivo;
+- tests/test_web_app.py: testes de banco, autenticação e módulos;
+- build_exe.ps1: criação do executável para Windows.
+
+
+4. COMO O PROJETO INICIA
+
+Ao executar o projeto por "python main.py", o arquivo main.py inicia o servidor web através do módulo web_app.
+
+O sistema:
+1. verifica as configurações;
+2. define o local do banco de dados;
+3. cria as tabelas caso ainda não existam;
+4. aplica as relações entre tabelas;
+5. cria dados demonstrativos quando o banco está vazio;
+6. abre o endereço http://127.0.0.1:5000 no navegador.
+
+O servidor atende somente ao computador local. Também é possível mudar a porta usando a variável de ambiente PORT.
+
+Por padrão, as informações ficam em:
+%APPDATA%\NexusRHPro
+
+Os arquivos dessa pasta são:
+- nexus_rh_pro.db: banco SQLite;
+- settings.json: tema e pasta personalizada do banco;
+- .web_session_secret: chave usada pela sessão web.
+
+Na primeira execução, não existe conta cadastrada. Por isso, o sistema pede a criação do primeiro administrador.
+
+
+5. AUTENTICAÇÃO E PERFIS
+
+Na tela de acesso, mostre as duas situações:
+- na primeira execução, a tela permite criar o administrador;
+- nas próximas execuções, a tela solicita usuário e senha.
+
+O projeto possui dois perfis:
+- Administrador: pode gerenciar usuários e alterar a pasta do banco;
+- Usuário: pode utilizar os módulos disponíveis e alterar o tema.
+
+Salientar que o usuário possui uma sessão no navegador, com tempo de permanência de até oito horas. As operações de cadastro, edição e exclusão usam token CSRF. Também são mostradas mensagens específicas quando o usuário tenta uma operação proibida ou fornece dados inválidos.
+
+
+6. VISÃO GERAL
+
+Após entrar no sistema, vá para "Visão geral".
+
+Mostre os quatro indicadores:
+- total de colaboradores;
+- média salarial;
+- total de departamentos distintos;
+- quantidade de férias pendentes.
+
+Explique que esses valores são calculados diretamente no banco SQLite a partir dos registros cadastrados.
+
+Mostre também o menu lateral. Dependendo do perfil, ele contém:
+- Visão geral;
+- Colaboradores;
+- Departamentos;
+- Cargos;
+- Dependentes;
+- Contracheques;
+- Ponto;
+- Férias;
+- Treinamentos;
+- Usuários;
+- Configurações.
+
+
+7. DEMONSTRAÇÃO DOS MÓDULOS
+
+Demonstrar um fluxo completo e simples.
+
+COLABORADORES
+Clique em Colaboradores e explique que o cadastro contém:
+- nome;
+- cargo;
+- departamento ou setor;
+- salário bruto.
+
+Mostre que os registros podem ser cadastrados, editados e excluídos. Ao excluir um colaborador, o sistema também remove os registros relacionados, como dependentes, contracheques, ponto, férias, benefícios e avaliações.
+
+DEPARTAMENTOS
+Abra Departamentos. Explique que o módulo não cria outro cadastro separado: ele consulta os colaboradores agrupados pelo campo "setor". A tela mostra:
+- departamento;
+- quantidade de colaboradores;
+- média salarial.
+
+CARGOS
+Abra Cargos. Explique que o módulo agrupa os colaboradores pelo cargo e apresenta quantidade e salário atual de referência.
+
+DEPENDENTES
+Cadastre ou localize um dependente. Selecione o colaborador, informe o nome e escolha o parentesco.
+
+Nesta tela existem opções de impressão:
+- imprimir os dependentes de um colaborador específico;
+- imprimir o relatório completo.
+
+CONTRACHEQUES
+Cadastre um contracheque vinculando um colaborador e informando mês/ano, salário bruto e descontos.
+
+O sistema valida os dados e calcula o salário líquido:
+
+salário líquido = salário bruto - descontos
+
+Mostre que a tabela contém colaborador, mês/ano, salário bruto, descontos e salário líquido. Os registros podem ser selecionados para impressão.
+
+PONTO
+Cadastre um registro de ponto com colaborador, data, entrada e saída.
+
+Explique que o sistema valida os horários no formato de hora e a data no formato ISO utilizado pelo banco.
+
+A tabela permite consultar e selecionar os registros para gerar uma impressão.
+
+FÉRIAS
+Cadastre uma solicitação de férias informando colaborador, data inicial e data final.
+
+Destaque que o sistema impede que a data final seja anterior à data inicial. Toda solicitação começa com o status "Pendente". Quando o período é concluído, use o botão "Cumprir" para mudar o status para "Cumprido".
+
+TREINAMENTOS
+Cadastre um treinamento com:
+- nome;
+- categoria;
+- carga horária;
+- modalidade.
+
+Modalidades disponíveis: EAD, Online, Presencial e Híbrido.
+
+Depois, use a área "Inscrições em treinamentos":
+1. selecione o treinamento;
+2. selecione o colaborador;
+3. clique em Inscrever.
+
+Mostre que o sistema evita a duplicação da mesma inscrição e permite remover uma inscrição existente.
+
+
+8. USUÁRIOS
+
+Se estiver conectado como administrador, abra Usuários.
+
+Mostre que é possível criar contas com perfil Administrador ou Usuário.
+
+Ao editar uma conta, a senha pode ser mantida vazia para não alterá-la. O sistema não permite:
+- remover o próprio perfil de administrador;
+- excluir o usuário atualmente conectado;
+- excluir o último administrador;
+- repetir o nome de usuário.
+
+
+9. CONFIGURAÇÕES
+
+Abra Configurações.
+
+Tema
+Mostre a opção Claro/Escuro. O valor escolhido é salvo em settings.json e aplicado após o recarregamento das telas.
+
+Pasta do banco
+Somente o administrador consegue alterar essa opção.
+
+Explique que a alteração:
+- vale a partir da próxima inicialização;
+- não move os dados existentes;
+- não copia o banco atual;
+- exige que a pasta informada já exista.
+
+O sistema apresenta o local completo do banco atualmente configurado.
+
+
+10. RELATÓRIOS E IMPRESSÃO
+
+Os módulos podem mostrar resultados na tela e gerar relatórios específicos.
+
+Funcionalidades de impressão:
+- dependentes de um colaborador;
+- relatório completo de dependentes;
+- contracheques completos ou selecionados;
+- registros de ponto completos ou selecionados;
+- solicitações de férias completas ou selecionadas;
+- treinamentos completos ou selecionados.
+
+Ao clicar em imprimir, o sistema prepara uma área específica para o navegador, ativa o modo de impressão e chama a impressão do navegador.
+
+
+11. BANCO DE DADOS
+
+Explique que o projeto usa SQLite e ativa as chaves estrangeiras em todas as conexões.
+
+Principais tabelas:
+- usuarios;
+- funcionarios;
+- dependentes;
+- contracheques;
+- ponto;
+- ferias;
+- treinamentos;
+- treinamento_inscricoes;
+- beneficios;
+- avaliacoes_desempenho.
+
+As principais relações são:
+- dependentes pertencem a um funcionário;
+- contracheques pertencem a um funcionário;
+- registros de ponto pertencem a um funcionário;
+- solicitações de férias pertencem a um funcionário;
+- uma inscrição relaciona um treinamento a um colaborador;
+- benefícios e avaliações pertencem a colaboradores;
+- avaliações podem indicar um usuário como avaliador.
+
+O projeto contém dez chaves estrangeiras entre as tabelas principais.
+
+O banco também possui migração simples: caso exista uma tabela usuarios antiga, o sistema adiciona a coluna funcionario_id sem apagar os usuários existentes.
+
+
+12. FLUXO INTERNO DE UMA OPERAÇÃO
+
+Use um cadastro no vídeo para explicar o que acontece nos bastidores:
+
+1. o JavaScript coleta os campos do formulário;
+2. ele envia os dados para uma rota da API usando o método POST ou PATCH;
+3. o navegador inclui o token CSRF;
+4. o Flask verifica autenticação e valida os dados;
+5. o Python chama o SQLite;
+6. a chave estrangeira verifica os relacionamentos;
+7. o banco confirma ou rejeita a operação;
+8. a interface atualiza a tabela e mostra uma notificação.
+
+Isso demonstra a separação entre interface, API e persistência.
+
+
+13. SEGURANÇA E VALIDAÇÕES
+
+Pontos técnicos que podem ser destacados:
+- acesso protegido pelas sessões;
+- cookies somente HTTP, SameSite Strict e sessão permanente limitada a oito horas;
+- token CSRF para operações que alteram dados;
+- perfis Administrador e Usuário;
+- proteção contra exclusão indevida de administrador;
+- senhas armazenadas por hash, nunca pela senha original;
+- validação de campos vazios, números negativos, datas, horários e mês/ano;
+- validação de descontos para não exceder o salário bruto;
+- prevenção de inscrições duplicadas em treinamentos;
+- chaves estrangeiras e restrições no banco SQLite;
+- servidor limitado ao endereço local 127.0.0.1.
+
+
+14. EXECUTÁVEL WINDOWS
+
+O projeto pode ser distribuído como uma aplicação executável.
+
+Na pasta dist existe o arquivo:
+Sistema de Gestão Corporativo.exe
+
+Ao executá-lo no Windows:
+- o sistema inicia o servidor local;
+- o navegador é aberto automaticamente;
+- o endereço usado é 127.0.0.1 na porta 5000, salvo alteração por PORT;
+- o sistema continua usando o mesmo banco SQLite e as mesmas configurações.
+
+O script build_exe.ps1 usa o PyInstaller para gerar o executável. Ele inclui os arquivos templates e static dentro do pacote.
+
+
+15. TESTES
+
+Se houver tempo na apresentação, execute:
+
+python -m unittest discover -s tests
+
+Explique que os testes cobrem:
+- dez chaves estrangeiras;
+- integridade do banco;
+- migração da tabela de usuários;
+- criação do administrador;
+- login e logout;
+- cadastro, edição e exclusão de colaboradores;
+- validação de salário negativo;
+- inscrição em treinamento;
+- conclusão de férias;
+- persistência do tema;
+- criação dos demais módulos;
+- cálculo do salário líquido;
+- controle de usuários administrativos.
+
+Os testes usam uma pasta temporária e um banco separado. Assim, não alteram os dados reais utilizados na demonstração.
+
+
+16. FECHAMENTO
+
+Sugestão de fala final:
+
+"Concluindo, o Sistema de Gestão Corporativo integra interface web, API em Flask e banco SQLite em uma aplicação local. Ele permite administrar colaboradores e atividades de RH em um único ambiente, com autenticação, perfis de usuário, validações, segurança de dados, temas claro e escuro e emissão de relatórios para impressão."
+
+"O projeto pode ser iniciado pelo Python ou distribuído como executável no Windows. As principais extensões futuras podem incluir relatórios financeiros, indicadores por período, cadastro completo de benefícios e avaliações de desempenho, recuperação de senha e integração com banco em rede."

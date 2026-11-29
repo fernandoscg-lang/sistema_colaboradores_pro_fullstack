@@ -59,6 +59,19 @@ button { cursor: pointer; }
 .main-content { min-height: 100vh; margin-left: 252px; padding: 30px clamp(18px, 4vw, 56px) 56px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 26px; }
 .topbar .eyebrow { margin: 0 0 7px; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.notification-menu { position: relative; }
+.notification-toggle { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.notification-count { display: inline-grid; min-width: 20px; height: 20px; place-items: center; padding: 0 5px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 10px; }
+.notifications-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 6; width: min(360px, calc(100vw - 28px)); max-height: 430px; overflow: hidden; }
+.notification-heading { padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.notifications-list { max-height: 370px; overflow-y: auto; }
+.notification-item { display: grid; width: 100%; gap: 4px; padding: 13px 16px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; }
+.notification-item:hover { background: var(--surface-muted); }
+.notification-item strong { font-size: 12px; }
+.notification-item span, .notification-empty { color: var(--muted); font-size: 11px; }
+.notification-item time { color: var(--accent); font-size: 11px; font-weight: 700; }
+.notification-empty { padding: 18px 16px; }
 h1, h2, h3, p { margin-top: 0; }
 .topbar h1 { margin-bottom: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -.03em; }
 .dashboard, .module-panel { max-width: 1400px; margin: auto; }
@@ -106,6 +119,25 @@ tbody tr:last-child td { border-bottom: 0; }
 .settings-row p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .report-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .print-employee-select { min-width: 190px; }
+.agenda-panel { overflow: visible; }
+.agenda-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.agenda-month-title { min-width: 180px; margin: 0; text-align: center; font-size: 17px; text-transform: capitalize; }
+.agenda-month-controls { display: flex; align-items: center; gap: 8px; }
+.agenda-calendar-wrap { overflow-x: auto; padding: 16px; }
+.agenda-calendar-grid { display: grid; min-width: 700px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.agenda-weekday { padding: 8px 6px; color: var(--muted); font-size: 10px; font-weight: 800; text-align: center; text-transform: uppercase; }
+.agenda-day { min-height: 112px; padding: 7px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.agenda-day.outside { border-color: transparent; background: var(--surface-muted); opacity: .45; }
+.agenda-day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.agenda-day-number { display: inline-grid; width: 25px; height: 25px; place-items: center; margin-bottom: 5px; border-radius: 50%; font-size: 11px; font-weight: 750; }
+.agenda-day.today .agenda-day-number { background: var(--accent); color: #fff; }
+.agenda-day-events { display: grid; max-height: 70px; gap: 4px; overflow-y: auto; }
+.agenda-event { overflow: hidden; padding: 4px 5px; border: 0; border-left: 3px solid #2563eb; border-radius: 4px; background: color-mix(in srgb, #2563eb 12%, var(--surface)); color: var(--text); font-size: 10px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.agenda-event.treinamento { border-left-color: #7c3aed; background: color-mix(in srgb, #7c3aed 12%, var(--surface)); }
+.agenda-legend { display: flex; flex-wrap: wrap; gap: 16px; padding: 0 20px 18px; color: var(--muted); font-size: 11px; }
+.agenda-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.agenda-legend i { width: 9px; height: 9px; border-radius: 3px; background: #2563eb; }
+.agenda-legend .training-dot { background: #7c3aed; }
 .auth-screen { display: grid; min-height: 100vh; place-items: center; padding: 20px; background: radial-gradient(ellipse at top, color-mix(in srgb, var(--accent) 12%, var(--page)), var(--page) 60%); }
 .auth-card { width: min(100%, 410px); padding: 32px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
 .auth-card .brand-mark { margin-bottom: 20px; }
@@ -135,11 +167,13 @@ tbody tr:last-child td { border-bottom: 0; }
   .module-layout { grid-template-columns: minmax(0, 1fr); }
   .settings-row { grid-template-columns: minmax(0, 1fr); }
   .topbar { align-items: flex-start; }
+  .topbar-actions { align-self: flex-end; }
 }
 @media (max-width: 460px) {
   .kpi-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .kpi-card { padding: 16px; }
   .topbar { flex-direction: column; }
+  .topbar-actions { align-self: stretch; justify-content: flex-end; width: 100%; }
   .auth-card { padding: 24px; }
   .inline-form { align-items: stretch; flex-direction: column; }
 }
